@@ -1,0 +1,8 @@
+name = "radarpasbar"
+compatibility_date = "2024-11-01"
+pages_build_output_dir = "public"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "radarpasbar"
+database_id = "6537f80b-b66d-4dfe-97bd-b9e3a33956b2"
