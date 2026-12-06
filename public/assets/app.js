@@ -16,7 +16,7 @@
         if (!m) return;
         const f = document.createElement("iframe");
         f.src = "https://www.instagram.com/" + m[1] + "/" + m[2] + "/embed/";
-        f.title = "Video Instagram"; f.allowFullscreen = true; f.setAttribute("loading", "lazy");
+        f.setAttribute("allow", "autoplay; encrypted-media; fullscreen; picture-in-picture"); f.title = "Video Instagram"; f.allowFullscreen = true; f.setAttribute("loading", "lazy");
         pl.replaceChildren(f);
       });
     }

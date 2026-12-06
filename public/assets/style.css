@@ -1,19 +1,11 @@
 /* Konsep: direktori hitam-putih; tema "radar" lewat cincin konsentris di hero dan di thumbnail. Identitas hanya hitam putih sesuai logo. */
-:root{
+:root{color-scheme:light;
   --bg:#F6F7F9; --surface:#FFFFFF; --ink:#0B0B0B; --muted:#5E5E5E; --line:#DCDCDA; --chip:#E9E9E7;
   --hero:#FFC72C; --hero-fg:#0B0B0B; --hero-muted:#3D3200; --hero-line:rgba(0,0,0,.22); --foot:#0B0B0B; --foot-fg:#FFFFFF; --foot-muted:#A9A9A9; --accent:#FFC72C;
   --btn:#0B0B0B; --btn-fg:#FFFFFF; --ring:rgba(0,0,0,.09);
   --display:"Poppins","Helvetica Neue",Arial,sans-serif; --body:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
 }
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --bg:#0A0A0A; --surface:#151515; --ink:#F2F2F0; --muted:#9C9C9C; --line:#2B2B2B; --chip:#1F1F1F;
-  --btn:#F2F2F0; --btn-fg:#0A0A0A; color-scheme:dark;}}
-:root[data-theme="dark"]{
-  --bg:#0A0A0A; --surface:#151515; --ink:#F2F2F0; --muted:#9C9C9C; --line:#2B2B2B; --chip:#1F1F1F;
-  --btn:#F2F2F0; --btn-fg:#0A0A0A; color-scheme:dark;}
 :root{--t-lowongan:#DDF3E4;--t-properti:#DCE8FB;--t-kuliner:#FFE6D0;--t-wisata:#D6F1F1;--t-sejarah:#FFF0B8;--t-info:#E9E1FA}
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--t-lowongan:#17301F;--t-properti:#172338;--t-kuliner:#3A2616;--t-wisata:#14312F;--t-sejarah:#3A3213;--t-info:#261F3A}}
-:root[data-theme="dark"]{--t-lowongan:#17301F;--t-properti:#172338;--t-kuliner:#3A2616;--t-wisata:#14312F;--t-sejarah:#3A3213;--t-info:#261F3A}
 *{box-sizing:border-box}
 body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.55;-webkit-text-size-adjust:100%}
 a{color:inherit}
@@ -157,7 +149,6 @@ footer a{color:var(--foot-fg)}
 .warn{background:#FFF4D6;color:#4a3a00;border:1px solid #F1D98A;border-radius:12px;padding:10px 14px;font-size:14px;margin:12px 0}
 .ok{background:#E6F4EA;color:#14532d;border:1px solid #b7dfc2;border-radius:12px;padding:12px 14px;margin:12px 0}
 .err{background:#FDECEA;color:#7a1410;border:1px solid #f1b8b3;border-radius:12px;padding:12px 14px;margin:12px 0}
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .warn{background:#3a3213;color:#f3e3a5;border-color:#5a4d1c}:root:not([data-theme="light"]) .ok{background:#17301F;color:#bfe8cb;border-color:#2c5a3a}:root:not([data-theme="light"]) .err{background:#3a1816;color:#f5c4c0;border-color:#6a2a26}}
 .f .hp{position:absolute;left:-9999px;height:0;overflow:hidden}
 .f label.chk{display:flex;gap:10px;align-items:flex-start;font-size:14px;color:var(--ink)}
 .f label.chk input{width:20px;height:20px;flex:none;margin-top:2px}
