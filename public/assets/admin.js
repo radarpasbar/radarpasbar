@@ -33,7 +33,7 @@
     if (!me.ok) return login();
     clear();
     const tabs = E("div", { class: "tabs" });
-    ST.concat(["statistik"]).forEach((s) => {
+    ST.concat(["statistik", "instagram"]).forEach((s) => {
       const c = E("button", { class: "chip", type: "button", text: s[0].toUpperCase() + s.slice(1), "aria-pressed": String(tab === s) });
       c.addEventListener("click", () => { tab = s; main(); });
       tabs.append(c);
@@ -43,6 +43,7 @@
     const box = E("div", { class: "list" });
     app.append(box);
     if (tab === "statistik") return stats(box);
+    if (tab === "instagram") return instagram(box);
     const j = await api("/api/admin/entries?status=" + tab);
     if (!j.ok) return login();
     if (!j.rows.length) box.append(E("div", { class: "empty", text: "Kosong." }));
@@ -71,6 +72,35 @@
       btn("Hapus", "ghost", async () => { if (e.confirm) { const j = await api("/api/admin/delete", { id: e.id }); if (j.ok) main(); } else { e.confirm = 1; alert("Tekan Hapus sekali lagi untuk menghapus permanen."); } }),
     ]));
     return E("div", { class: "acard" }, kids);
+  }
+
+  async function instagram(box) {
+    const j = await api("/api/admin/ig");
+    if (!j.ok) return login();
+    const msg = E("p", { class: "note", role: "status", text: j.error ? "Galat terakhir: " + j.error : "" });
+    const kids = [msg];
+    if (j.connected) {
+      const info = "Terhubung: @" + j.username + " · " + j.linked + " postingan tertaut · arsip lama: " + (j.backfillDone ? "lengkap" : "belum lengkap") +
+        (j.lastSync ? " · sinkron terakhir " + new Date(j.lastSync).toLocaleString("id-ID") : "");
+      const go = btn("Ambil semua / sinkron sekarang", "", async () => {
+        go.disabled = true;
+        let total = 0;
+        for (let i = 0; i < 600; i++) {
+          const r = await api("/api/admin/ig/sync", {});
+          if (!r.ok) { msg.textContent = (r.error || "Gagal.") + " Tekan tombol lagi untuk melanjutkan."; break; }
+          total += r.added;
+          msg.textContent = "Masuk " + total + " postingan" + (r.done ? ". Selesai. Iklan/lowongan ada di tab Menunggu." : "… biarkan halaman terbuka.");
+          if (r.done && !r.added) break;
+        }
+        go.disabled = false;
+      });
+      kids.unshift(E("p", { text: info }), E("div", { class: "arow2" }, [go, btn("Putuskan", "ghost", async () => { if (confirm("Putuskan Instagram?")) { await api("/api/admin/ig/disconnect", {}); main(); } })]));
+    } else {
+      const t = E("input", { type: "password", autocomplete: "off", "aria-label": "Token Instagram" });
+      kids.unshift(E("p", { text: "Tempel token dari dashboard Meta (developers.facebook.com). Token disimpan terenkripsi." }), E("label", {}, ["Token akses Instagram", t]),
+        btn("Hubungkan", "", async () => { const r = await api("/api/admin/ig/connect", { token: t.value }); if (r.ok) main(); else msg.textContent = r.error || "Gagal."; }));
+    }
+    box.append(E("div", { class: "acard" }, kids));
   }
 
   async function stats(box) {
@@ -104,6 +134,7 @@
     field("wilayah", "Wilayah"); field("alamat", "Alamat"); field("waktu", "Waktu"); field("harga", "Harga / gaji");
     field("kontak", "Kontak"); field("info", "Keterangan singkat / sumber"); field("tgl", "Tanggal posting (YYYY-MM-DD)");
     field("desk", "Deskripsi", "textarea");
+    field("caption", "Caption Instagram (terisi otomatis bila Instagram terhubung)", "textarea");
     const ig = field("ig", "Tautan Instagram (reel/post)", "text");
     ig.value = e.ig_id ? `https://www.instagram.com/${e.ig_type}/${e.ig_id}/` : "";
     const th = field("thumb", "Thumbnail (path)");
@@ -120,7 +151,7 @@
     f.addEventListener("submit", async (ev) => {
       ev.preventDefault();
       const o = { id: e.id, keepExpiry: !hari.value };
-      ["kat", "judul", "kec", "wilayah", "alamat", "waktu", "harga", "kontak", "info", "tgl", "desk", "ig", "thumb", "status", "catatan"].forEach((k) => (o[k] = f[k].value));
+      ["kat", "judul", "kec", "wilayah", "alamat", "waktu", "harga", "kontak", "info", "tgl", "desk", "caption", "ig", "thumb", "status", "catatan"].forEach((k) => (o[k] = f[k].value));
       o.hari = hari.value; o.berakhir = ber.checked;
       try { if (file.files[0]) o.gambar = await RP.resize(file.files[0]); } catch (x) { msg.textContent = x.message; return; }
       const j = await api("/api/admin/save", o);

@@ -14,8 +14,8 @@ export async function listEntries(db, { kat, kec, q, limit = 24, offset = 0 } = 
   if (kec) { w.push("kec = ?"); p.push(kec); }
   if (q) {
     const l = likeEsc(q);
-    w.push("(judul LIKE ? ESCAPE '\\' OR wilayah LIKE ? ESCAPE '\\' OR alamat LIKE ? ESCAPE '\\' OR desk LIKE ? ESCAPE '\\' OR info LIKE ? ESCAPE '\\')");
-    p.push(l, l, l, l, l);
+    w.push("(judul LIKE ? ESCAPE '\\' OR wilayah LIKE ? ESCAPE '\\' OR alamat LIKE ? ESCAPE '\\' OR desk LIKE ? ESCAPE '\\' OR info LIKE ? ESCAPE '\\' OR caption LIKE ? ESCAPE '\\')");
+    p.push(l, l, l, l, l, l);
   }
   const where = w.join(" AND ");
   const now = Date.now();
@@ -75,7 +75,7 @@ export async function cleanup(db) {
   await db.prepare("DELETE FROM rl WHERE t < ?").bind(Date.now() - 2 * 864e5).run();
 }
 
-export const FIELDS = ["kat", "judul", "kec", "wilayah", "alamat", "waktu", "harga", "kontak", "info", "desk", "ig_type", "ig_id", "thumb", "tgl", "berakhir", "expires_at", "status", "catatan"];
+export const FIELDS = ["kat", "judul", "kec", "wilayah", "alamat", "waktu", "harga", "kontak", "info", "desk", "ig_type", "ig_id", "thumb", "tgl", "berakhir", "expires_at", "status", "catatan", "caption"];
 
 export async function insertEntry(db, e) {
   const now = Date.now();

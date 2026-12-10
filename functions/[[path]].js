@@ -3,6 +3,7 @@ import { SITE, KAT_IDS, KEC, katById } from "../src/config.js";
 import * as D from "../src/db.js";
 import * as V from "../src/views.js";
 import { handleApi } from "../src/api.js";
+import { autoSync } from "../src/ig.js";
 import { secHeaders } from "../src/security.js";
 import { esc } from "../src/util.js";
 
@@ -39,7 +40,7 @@ async function page(request, env) {
     const canon = V.entryUrl(e);
     if (p !== canon) return new Response(null, { status: 301, headers: { location: canon, ...secHeaders() } });
     const th = /^\/thumbs\//.test(e.thumb) ? e.thumb : /^\/img\//.test(e.thumb) ? e.thumb : "";
-    return html(V.layout({ title: e.judul, desc: (e.desk || e.info || e.judul).slice(0, 160), path: canon, body: V.detailBody(e), jsonld: V.jsonLdEntry(e), image: th || undefined, scripts: ["/assets/app.js"] }));
+    return html(V.layout({ title: e.judul, desc: (e.desk || e.info || e.caption || e.judul).replace(/\s+/g, " ").slice(0, 160), path: canon, body: V.detailBody(e), jsonld: V.jsonLdEntry(e), image: th || undefined, scripts: ["/assets/app.js"] }));
   }
   if (p === "/pasang") {
     const kat = sp.get("kat") === "properti" ? "properti" : "lowongan";
@@ -63,8 +64,11 @@ async function page(request, env) {
   return html(V.layout({ title: "Tidak ditemukan", body: V.notFoundBody(), noindex: true }), 404);
 }
 
-export async function onRequest({ request, env, next }) {
+export async function onRequest(context) {
+  const { request, env } = context;
   const url = new URL(request.url);
+  // Ambil postingan Instagram baru di latar belakang saat ada pengunjung.
+  if (context.waitUntil && env.DB && request.method === "GET" && (url.pathname === "/" || url.pathname === "/cari")) context.waitUntil(autoSync(env));
   let res;
   if (url.pathname.startsWith("/api/")) res = await handleApi(request, env, url);
   else if (request.method !== "GET" && request.method !== "HEAD") res = new Response("Metode tidak diizinkan", { status: 405 });

@@ -87,24 +87,27 @@ export function detailBody(e) {
   const th = safeThumb(e.thumb);
   const wa = waNum(e.kontak);
   const row = (a, b) => (b ? `<div><dt>${a}</dt><dd>${b}</dd></div>` : "");
-  const player = e.ig_id && /^[A-Za-z0-9_-]{5,40}$/.test(e.ig_id) && ["reel", "p", "tv"].includes(e.ig_type)
-    ? `<div class="player" data-ig="${esc(e.ig_type)}/${esc(e.ig_id)}">${th ? `<img src="${th}" alt="Cuplikan video ${esc(e.judul)}">` : ""}<button class="play" type="button" aria-label="Putar video"><span>▶</span></button></div>`
+  const foto = e.ig_kind === "IMAGE" && th; // foto tunggal tidak perlu tombol putar
+  const player = !foto && e.ig_id && /^[A-Za-z0-9_-]{5,40}$/.test(e.ig_id) && ["reel", "p", "tv"].includes(e.ig_type)
+    ? `<div class="player" data-ig="${esc(e.ig_type)}/${esc(e.ig_id)}"${e.ig_media_id && e.ig_kind === "VIDEO" ? ' data-direct="1"' : ""}>${th ? `<img src="${th}" alt="Cuplikan video ${esc(e.judul)}">` : ""}<button class="play" type="button" aria-label="Putar video"><span>▶</span></button></div>`
     : th ? `<div class="player"><img src="${th}" alt="${esc(e.judul)}"></div>` : "";
   const igLink = e.ig_id ? `https://www.instagram.com/${e.ig_type === "p" ? "p" : e.ig_type}/${e.ig_id}/` : "";
   const waLink = wa ? `https://wa.me/${wa}?text=${encodeURIComponent(`Halo, saya lihat info "${e.judul}" di Radar Pasbar.`)}` : "";
+  const caption = String(e.caption || "").trim();
+  const desk = caption && /Selengkapnya ada di postingan Instagram/.test(e.desk || "") ? "" : e.desk;
   return `<article class="post" data-id="${e.id}"><a class="back" href="/cari?kat=${esc(e.kat)}">← ${esc(k.nama || "Kembali")}</a>
-<div class="postgrid"><div>${player}${igLink ? `<p class="note"><a class="track" data-f="ig" href="${esc(igLink)}" target="_blank" rel="noopener">Buka di Instagram</a></p>` : ""}</div>
+<div class="postgrid"><div>${player}${igLink ? `<p class="note"><a class="track" data-f="ig" href="${esc(igLink)}" target="_blank" rel="noopener">${e.ig_type === "reel" || e.ig_kind === "VIDEO" ? "Tidak ada suara? Tonton di Instagram" : "Buka di Instagram"}</a></p>` : ""}</div>
 <div><span class="kicker">${esc(k.nama || "")}${ended ? ' <span class="badge end">Sudah berakhir</span>' : ""}</span><h1>${esc(e.judul)}</h1>
 ${ended ? '<div class="warn">Info ini sudah berakhir atau tidak berlaku lagi. Disimpan sebagai arsip.</div>' : ""}
 <div class="acts">${waLink ? `<a class="btn track" data-f="wa" href="${esc(waLink)}" target="_blank" rel="noopener">Hubungi lewat WhatsApp</a>` : ""}<button class="btn ghost" type="button" id="bagi" data-t="${esc(e.judul)}">Bagikan</button></div>
 <dl class="facts">${row("Kecamatan", esc(kecLabel(e.kec)))}${row("Wilayah", esc(e.wilayah))}${row("Alamat", esc(e.alamat))}${row("Waktu", esc(e.waktu))}${row(e.kat === "lowongan" ? "Gaji" : "Harga", esc(e.harga))}${row("Kontak", esc(e.kontak))}${row("Keterangan", esc(e.info))}${row("Diposting", esc(tglIndo(e.tgl)) + (e.tgl ? " (" + esc(relTime(e.tgl)) + ")" : ""))}</dl>
-${e.desk ? `<div class="prose">${esc(e.desk)}</div>` : ""}
+${desk ? `<div class="prose">${esc(desk)}</div>` : ""}${caption ? `<h2 class="caphead">Caption dari Instagram</h2><div class="prose">${esc(caption)}</div>` : ""}
 <p class="note">${e.kat === "properti" || e.harga ? "Harga dan ketersediaan bisa berubah. " : ""}Selalu konfirmasi langsung ke pihak terkait sebelum datang atau mentransfer uang. Radar Pasbar hanya menayangkan informasi, bukan pihak yang bertransaksi.</p>
 <p class="note">Ada yang keliru? <a href="https://wa.me/${SITE.wa}?text=${encodeURIComponent("Koreksi info: " + e.judul + " (#" + e.id + ")")}" target="_blank" rel="noopener">Laporkan lewat WhatsApp</a>.</p></div></div></article>`;
 }
 
 export function jsonLdEntry(e) {
-  const base = { "@context": "https://schema.org", name: e.judul, description: (e.desk || e.info || e.judul).slice(0, 300), url: SITE.url + entryUrl(e) };
+  const base = { "@context": "https://schema.org", name: e.judul, description: (e.desk || e.info || e.caption || e.judul).slice(0, 300), url: SITE.url + entryUrl(e) };
   if (e.kat === "lowongan") return { ...base, "@type": "WebPage" };
   return { ...base, "@type": "Article", headline: e.judul, datePublished: e.tgl || undefined, publisher: { "@type": "Organization", name: SITE.nama } };
 }

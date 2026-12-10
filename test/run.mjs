@@ -135,5 +135,45 @@ r = await req("/api/admin/logout", { method: "POST", auth: true }); ok(r.res.hea
 r = await req("/api/xyz", { method: "POST", body: {} }); ok(r.status === 404, "api tak dikenal");
 r = await req("/", { method: "POST", body: {} }); ok(r.status === 405, "POST ke halaman ditolak");
 
+// --- sinkron Instagram (API ditiru)
+r = await req("/api/admin/login", { method: "POST", body: { password: "sandi-uji-kuat" }, ip: "8.8.8.8" });
+cookie = r.res.headers.get("set-cookie").split(";")[0];
+const jpg = new Uint8Array([0xff, 0xd8, 0xff, 0xd9]);
+const media = (i, code, caption, type = "VIDEO") => ({ id: "1790000000000" + i, caption, media_type: type, thumbnail_url: "https://x.cdninstagram.com/t.jpg", media_url: "https://x.cdninstagram.com/v.mp4", permalink: `https://www.instagram.com/${type === "VIDEO" ? "reel" : "p"}/${code}/`, timestamp: `2026-12-0${i}T03:00:00+0000` });
+const P1 = [media(9, "NEWSEJARAH1", "Sejarah Masjid Tua di Talu 🕌 #pasbar\n\nBaris kedua <b>x</b>\nKecamatan Talamau"), media(8, "Dgjp9hMRxtc", "Caption lengkap sembilan pulau\nbaris dua"), media(7, "LOKER000001", "Lowongan: dibutuhkan kasir")];
+const P2 = [media(5, "LAMA0000001", "Pantai Sasak, wisata sore"), media(4, "LAMA0000002", "Warung bakso di Kinali"), media(3, "LAMA0000003", "Cerita warga"), media(2, "LAMA0000004", "Kabar nagari")];
+const realFetch = globalThis.fetch;
+globalThis.fetch = async (u) => {
+  const x = new URL(u);
+  const J = (o, s = 200) => new Response(JSON.stringify(o), { status: s });
+  if (x.hostname === "x.cdninstagram.com") return new Response(jpg);
+  if (x.pathname === "/me") return x.searchParams.get("access_token").startsWith("IGAA") ? J({ user_id: "1", username: "radar_pasbar" }) : J({ error: { message: "bad token" } }, 400);
+  if (x.pathname === "/me/media") return x.searchParams.get("after") ? J({ data: P2, paging: {} }) : J({ data: P1, paging: { next: "y", cursors: { after: "c1" } } });
+  if (/^\/\d+$/.test(x.pathname)) return J({ media_type: "VIDEO", media_url: "https://x.cdninstagram.com/v.mp4" });
+  return J({}, 404);
+};
+r = await req("/api/admin/ig/connect", { method: "POST", body: { token: "IGAAtoken_uji_1234567890" } }); ok(r.status === 401, "ig: wajib login");
+r = await req("/api/admin/ig/connect", { method: "POST", auth: true, body: { token: "salahsalahsalahsalah1234" } }); ok(r.status === 400, "ig: token salah ditolak");
+r = await req("/api/admin/ig/connect", { method: "POST", auth: true, body: { token: "IGAAtoken_uji_1234567890" } }); ok(r.j?.username === "radar_pasbar", "ig: terhubung");
+ok(!env.DB.raw.prepare("SELECT v FROM settings WHERE k='ig_token'").get().v.includes("IGAA"), "ig: token terenkripsi");
+let s;
+for (let i = 0; i < 6; i++) { s = await req("/api/admin/ig/sync", { method: "POST", auth: true, body: {} }); if (s.j.done && !s.j.added) break; }
+ok(s.j?.done, "ig: arsip selesai");
+const rows = env.DB.raw.prepare("SELECT * FROM entries WHERE ig_media_id != ''").all();
+const by = (c) => rows.find((x) => x.ig_id === c);
+ok(rows.length === 7, "ig: tanpa duplikat, semua masuk " + rows.length);
+ok(by("NEWSEJARAH1").kat === "sejarah" && by("NEWSEJARAH1").kec === "Talamau" && by("NEWSEJARAH1").judul === "Sejarah Masjid Tua di Talu", "ig: kategori, kecamatan, judul");
+ok(by("LOKER000001").status === "menunggu", "ig: loker ditahan");
+ok(by("Dgjp9hMRxtc").caption.includes("baris dua") && by("Dgjp9hMRxtc").judul === "9 Pulau di Air Bangis", "ig: entri lama dapat caption, judul tetap");
+r = await req((await req("/info/" + by("NEWSEJARAH1").id)).res.headers.get("location"));
+ok(r.text.includes("Caption dari Instagram") && r.text.includes("&lt;b&gt;x") && r.text.includes('data-direct="1"'), "ig: caption penuh + aman");
+r = await req("/api/video?id=" + by("NEWSEJARAH1").id); ok(r.j?.url.endsWith("v.mp4"), "ig: video langsung");
+r = await req("/api/video?id=" + by("LOKER000001").id); ok(!r.j?.url, "ig: video belum tayang tertutup");
+r = await req("/api/admin/delete", { method: "POST", auth: true, body: { id: by("LAMA0000003").id } });
+env.DB.raw.prepare("UPDATE settings SET v='' WHERE k IN ('ig_done','ig_cursor')").run();
+for (let i = 0; i < 4; i++) await req("/api/admin/ig/sync", { method: "POST", auth: true, body: {} });
+ok(!env.DB.raw.prepare("SELECT 1 FROM entries WHERE ig_id='LAMA0000003'").get(), "ig: yang dihapus tidak kembali");
+globalThis.fetch = realFetch;
+
 console.log(`${n - fail}/${n} lulus`);
 process.exit(fail ? 1 : 0);

@@ -23,7 +23,14 @@ CREATE TABLE IF NOT EXISTS entries (
   sumber       TEXT NOT NULL DEFAULT 'admin',    -- seed | admin | kiriman
   created_at   INTEGER NOT NULL,
   published_at INTEGER,
-  updated_at   INTEGER
+  updated_at   INTEGER,
+  caption      TEXT NOT NULL DEFAULT '',         -- caption Instagram utuh
+  ig_media_id  TEXT NOT NULL DEFAULT '',
+  ig_kind      TEXT NOT NULL DEFAULT ''          -- VIDEO | IMAGE | CAROUSEL_ALBUM
+);
+CREATE TABLE IF NOT EXISTS settings (
+  k TEXT PRIMARY KEY,
+  v TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_entries_list ON entries(status, kat, kec, published_at);
 CREATE UNIQUE INDEX IF NOT EXISTS idx_entries_ticket ON entries(ticket) WHERE ticket IS NOT NULL;

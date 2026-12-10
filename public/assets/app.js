@@ -11,13 +11,26 @@
     post.addEventListener("click", function (ev) { const a = ev.target.closest(".track"); if (a) hit(id, a.dataset.f); });
     const pl = $(".player[data-ig]");
     if (pl) {
-      pl.querySelector(".play").addEventListener("click", function () {
-        const m = /^(reel|p|tv)\/([A-Za-z0-9_-]{5,40})$/.exec(pl.dataset.ig);
-        if (!m) return;
+      const embed = function (m) {
         const f = document.createElement("iframe");
         f.src = "https://www.instagram.com/" + m[1] + "/" + m[2] + "/embed/";
         f.setAttribute("allow", "autoplay; encrypted-media; fullscreen; picture-in-picture"); f.title = "Video Instagram"; f.allowFullscreen = true; f.setAttribute("loading", "lazy");
         pl.replaceChildren(f);
+      };
+      const play = pl.querySelector(".play");
+      play.addEventListener("click", async function () {
+        const m = /^(reel|p|tv)\/([A-Za-z0-9_-]{5,40})$/.exec(pl.dataset.ig);
+        if (!m) return;
+        if (!pl.dataset.direct) return embed(m);
+        play.disabled = true;
+        let j = {};
+        try { j = await (await fetch("/api/video?id=" + encodeURIComponent(id))).json(); } catch (e) {}
+        if (!j.url) return embed(m);
+        const v = document.createElement("video");
+        v.controls = true; v.autoplay = true; v.playsInline = true; v.src = j.url;
+        v.addEventListener("error", function () { embed(m); });
+        pl.replaceChildren(v);
+        const p = v.play(); if (p) p.catch(function () {});
       });
     }
     const b = $("#bagi");

@@ -3,6 +3,7 @@ import { SITE, KAT_IDS, KAT_KIRIMAN, KEC, UMUM } from "./config.js";
 import { json, waNum, parseIg, randKode, randId, todayJakarta } from "./util.js";
 import { sameOrigin, ipHash, clientKey, readSession, makeSession, sessionCookie, passwordOk, verifyCaptcha, parseImage, notifyEmail } from "./security.js";
 import * as D from "./db.js";
+import * as IG from "./ig.js";
 
 const MAX_BODY = 1_000_000;
 
@@ -43,6 +44,7 @@ export function clean(o, { admin = false } = {}) {
     d.ig_type = ig.type; d.ig_id = ig.id;
   } else if (admin) { d.ig_type = ""; d.ig_id = ""; }
   if (admin) {
+    if (o.caption !== undefined) d.caption = clip(o.caption, 2500);
     d.tgl = /^\d{4}-\d{2}-\d{2}$/.test(o.tgl || "") ? o.tgl : "";
     d.berakhir = o.berakhir ? 1 : 0;
     d.thumb = /^\/(thumbs\/[A-Za-z0-9._-]+|img\/[A-Za-z0-9_-]+)$/.test(o.thumb || "") ? o.thumb : "";
@@ -65,6 +67,7 @@ export async function handleApi(request, env, url) {
   if (!get && !sameOrigin(request)) return json({ error: "Permintaan ditolak." }, 403);
   if (!env.DB) return json({ error: "Database belum terhubung." }, 500);
   try {
+    if (get && path === "/api/video") return await video(request, env, url);
     if (path.startsWith("/api/admin/")) return await admin(request, env, url, path);
     if (get) return json({ error: "Tidak ditemukan." }, 404);
     const o = await body(request);
@@ -76,6 +79,19 @@ export async function handleApi(request, env, url) {
   } catch (e) {
     if (e && (e.message === "big" || e.message === "ct" || e.message === "shape" || e instanceof SyntaxError)) return json({ error: "Data tidak valid." }, 400);
     return json({ error: "Terjadi gangguan. Coba lagi sebentar." }, 500);
+  }
+}
+
+// Alamat video langsung untuk entri yang tayang.
+async function video(request, env, url) {
+  if (!(await limit(env, request, "video", 60, 30))) return json({ url: "" }, 429);
+  const e = await D.getEntry(env.DB, url.searchParams.get("id"));
+  if (!e || !e.ig_media_id) return json({ url: "" });
+  try {
+    const u = await IG.videoUrl(env, e.ig_media_id);
+    return json({ url: u || "", terbatas: u === "" && e.ig_kind === "VIDEO" });
+  } catch {
+    return json({ url: "" });
   }
 }
 
@@ -177,10 +193,20 @@ async function admin(request, env, url, path) {
     const st = url.searchParams.get("status") || "semua";
     return json({ ok: true, rows: await D.adminList(env.DB, ["menunggu", "revisi", "ditolak", "terbit"].includes(st) ? st : "semua") });
   }
+  if (path === "/api/admin/ig" && request.method === "GET") return json({ ok: true, ...(await IG.status(env.DB)) });
   if (path === "/api/admin/stats" && request.method === "GET") return json({ ok: true, rows: await D.statsSummary(env.DB) });
   if (request.method !== "POST") return json({ error: "Metode tidak diizinkan." }, 405);
   const o = await body(request);
 
+  if (path.startsWith("/api/admin/ig/")) {
+    try {
+      if (path === "/api/admin/ig/connect") return json({ ok: true, username: await IG.connect(env, o.token) });
+      if (path === "/api/admin/ig/sync") return json({ ok: true, ...(await IG.syncStep(env)) });
+      if (path === "/api/admin/ig/disconnect") { await IG.disconnect(env.DB); return json({ ok: true }); }
+    } catch (e) {
+      return json({ error: String(e.message || "Gagal.").slice(0, 200) }, 400);
+    }
+  }
   if (path === "/api/admin/save") {
     const c = clean(o, { admin: true });
     if (c.error) return json({ error: c.error }, 400);
@@ -216,6 +242,8 @@ async function admin(request, env, url, path) {
   if (path === "/api/admin/delete") {
     const id = Number(o.id);
     if (!Number.isInteger(id) || id < 1) return json({ error: "Data tidak valid." }, 400);
+    const old = await D.getEntry(env.DB, id, { onlyPublished: false });
+    if (old) await IG.skip(env.DB, old.ig_id); // jangan diimpor ulang
     await D.deleteEntry(env.DB, id);
     return json({ ok: true });
   }

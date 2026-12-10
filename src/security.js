@@ -8,7 +8,7 @@ export function secHeaders(extra = {}) {
   return {
     "content-security-policy":
       "default-src 'self'; script-src 'self' https://challenges.cloudflare.com https://static.cloudflareinsights.com; " +
-      "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; " +
+      "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; media-src https://*.cdninstagram.com https://*.fbcdn.net; " +
       "frame-src https://www.instagram.com https://challenges.cloudflare.com; connect-src 'self' https://cloudflareinsights.com; " +
       "base-uri 'none'; form-action 'self'; frame-ancestors 'none'; object-src 'none'",
     "x-content-type-options": "nosniff",
